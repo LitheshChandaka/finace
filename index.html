@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6ff;--card:#fff;--ink:#10233f;--a:#1769e0;--b:#0b9fbd;--on:#fff;--line:#cfe0f5;--red:#c62d42;color-scheme:light}
+[data-theme=sunset]{--bg:#fff3ee;--ink:#3b1621;--a:#d6336c;--b:#e8590c;--line:#ffd5c8}
+[data-theme=forest]{--bg:#eef8ef;--ink:#12301f;--a:#1f7a45;--b:#4d7c0f;--line:#cbe7d0}
+[data-theme=grape]{--bg:#f5f0ff;--ink:#261447;--a:#7038d6;--b:#b0319f;--line:#ded0fa}
+[data-theme=midnight]{--bg:#0d1324;--card:#18213a;--ink:#e8edff;--a:#8ea2ff;--b:#5ee0d0;--on:#0d1324;--line:#2e3a5e;--red:#ff8b98;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:linear-gradient(170deg,var(--a),var(--b));color:var(--on);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+aside button,aside select{border:0;background:transparent;color:inherit;text-align:left}aside option{background:var(--card);color:var(--ink)}
+aside button[aria-current]{background:var(--card);color:var(--ink);font-weight:700}
+#content{padding:24px clamp(14px,3vw,48px) 60px;min-width:0}
+.top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.hero{background:linear-gradient(120deg,var(--a),var(--b));color:var(--on);border:0;margin:16px 0 20px}
+h1,h2{margin:0 0 10px;font-size:1.25rem}
+#left{font-size:clamp(2.6rem,7vw,5rem);font-weight:700;line-height:1.1}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
+button{cursor:pointer}button.main{background:var(--a);color:var(--on);border-color:var(--a);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row input{flex:1 1 160px}
+ul{list-style:none;padding:0;margin:0}li{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}small{display:block;opacity:.8}
+progress{width:100%;height:14px;accent-color:var(--a)}.over{color:var(--red)}.over progress{accent-color:var(--red)}
+#left.over{color:var(--on)}
+#plan,#advice,#answer{white-space:pre-wrap}#budgets:empty::after{content:"No budgets yet. Set your first limit."}
+#msg{position:fixed;right:16px;bottom:16px;background:var(--card);border:2px solid var(--a);border-radius:10px;padding:10px 16px}#msg:empty{display:none}
+@media(max-width:720px){main{display:block}aside{flex-direction:row;overflow-x:auto;position:sticky;top:0;padding:8px;z-index:1}aside h1{display:none}aside button,aside select{white-space:nowrap}}
+</style></head><body><section id="login" class="card" style="max-width:420px;margin:12vh auto;padding:16px" hidden>
+<h1>Pocket Ledger</h1>
+<form id="signup" class="row"><input id="uname" required placeholder="Your name"><button class="main">Create account</button></form>
+<p>Already have an account?</p>
+<form id="signin" class="row"><input id="ukey" required placeholder="Paste your account key"><button>Log in</button></form>
+<p id="loginmsg" role="status"></p></section>
+<main>
+<aside><h1>Pocket Ledger</h1>
+<button data-tab="home" aria-current="page">Home</button><button data-tab="budgetp">Budgets</button><button data-tab="planp">Monthly plan</button><button data-tab="investp">Investing</button><button data-tab="askp">Ask AI</button>
+<select id="theme" aria-label="Colour theme"><option value="ocean">Ocean theme</option><option value="sunset">Sunset theme</option><option value="forest">Forest theme</option><option value="grape">Grape theme</option><option value="midnight">Midnight theme</option></select>
+</aside>
+<div id="content">
+<div class="top"><b id="who"></b><div class="row"><input type="month" id="month" aria-label="Month"><button id="copy">Copy account key</button><button id="out">Log out</button></div></div>
+<div data-page="home">
+<div class="card hero"><div id="left">₹0</div><div id="sum"></div></div>
+<div class="grid"><div class="card"><h2>Add money in or out</h2>
+<form id="add" class="row"><input id="text" required placeholder="chai 40, auto 120 yesterday" aria-label="Describe the entry"><button class="main">Read entry</button></form><div id="draft"></div></div>
+<div class="card"><h2>Entries</h2><ul id="list"></ul></div></div></div>
+<div data-page="budgetp" hidden><div class="grid"><div class="card"><h2>Set a budget</h2>
+<form id="budget" class="row"><select id="cat" aria-label="Category"></select><input id="limit" type="number" min="0" step="any" required placeholder="Monthly limit (0 removes)"><button class="main">Save budget</button></form></div>
+<div class="card"><h2>Your budgets</h2><div id="budgets"></div></div></div></div>
+<div data-page="planp" hidden><div class="card"><h2>Plan this month</h2>
+<form id="planf" class="row"><input id="salary" type="number" min="1" required placeholder="Salary after tax"><input id="emi" type="number" min="0" required placeholder="EMI (0 if none)"><button class="main">Make plan</button></form><div id="plan"></div></div></div>
+<div data-page="investp" hidden><div class="card"><h2>Investing helper</h2>
+<form id="invf" class="row"><input id="amt" type="number" min="1" required placeholder="Money to invest"><select id="risk" aria-label="Risk"><option value="low">Low risk</option><option value="medium">Medium risk</option><option value="high">High risk</option></select><button class="main">Suggest</button></form>
+<small>Practice ideas from an AI, not professional advice. You can lose money. Under 18, invest only with a parent or guardian.</small><p id="advice"></p></div></div>
+<div data-page="askp" hidden><div class="card"><h2>Ask about this month</h2>
+<form id="ask" class="row"><input id="q" required placeholder="Where can I cut back?" aria-label="Question"><button class="main">Ask</button></form><p id="answer"></p></div></div>
+<input type="file" id="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf">
+<p id="msg" role="status"></p>
+</div></main><script>
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const today=new Date().toLocaleDateString("en-CA");
+const base="https://finance.29-6-2013divija.workers.dev";
+let key=localStorage.getItem("key"),items=[],target;
+$("month").value=today.slice(0,7);
+
+async function api(path,opts={}){
+  let r;
+  try{r=await fetch(base+"/api/"+path,{...opts,headers:{...opts.headers,...(key&&{Authorization:"Bearer "+key})}})}
+  catch{throw new Error("Couldn’t reach the Worker. Check your internet and that it is deployed.")}
+  if(r.status===401){key=null;localStorage.removeItem("key");screen()}
+  if(!r.ok)throw new Error((await r.json()).error);
+  return r;
+}
+const send=(path,body)=>api(path,{method:"POST",body:JSON.stringify(body)}).then(r=>r.json());
+async function run(fn){
+  $("msg").textContent="Working…";
+  try{await fn();$("msg").textContent=""}catch(e){$("msg").textContent=e.message}
+}
+async function load(){
+  const d=await(await api("month?month="+$("month").value)).json(),t=d.totals;
+  $("who").textContent=d.name;
+  showPlan(d.plan);
+  $("left").textContent=money(t.left);$("left").className=t.left<0?"over":"";
+  $("sum").textContent=`left this month. ${money(t.income)} came in and ${money(t.spent)} went out.`;
+  if(!$("cat").length)$("cat").innerHTML=d.categories.map(c=>`<option>${c}</option>`).join("");
+  $("list").innerHTML=d.tx.map(x=>`<li><div>${esc(x.note)}<small>${x.date}, ${x.category}</small></div>
+    <b>${x.kind==="income"?"+":"−"}${money(x.amount/100)}</b>
+    <button data-a="${x.receipt?"view":"attach"}" data-id="${x.id}">${x.receipt?"Receipt":"Attach"}</button>
+    <button data-a="del" data-id="${x.id}" aria-label="Delete entry">✕</button></li>`).join("")||"<li>No entries yet. Add your first one above.</li>";
+  $("budgets").innerHTML=Object.entries(t.budgets).map(([c,max])=>{const s=t.byCategory[c]||0;
+    return `<div class="${s>max?"over":""}">${c}: ${money(s)} of ${money(max)}${s>max?" (over)":""}<progress value="${s}" max="${max}"></progress></div>`}).join("");
+}
+$("add").onsubmit=e=>{e.preventDefault();run(async()=>{
+  items=(await send("parse",{text:$("text").value,today})).items;
+  if(!items.length)throw new Error("No amount found. Try “lunch 180”.");
+  $("draft").innerHTML="<ul>"+items.map(i=>`<li><div>${esc(i.note)}<small>${esc(i.date)}, ${esc(i.category)}, ${esc(i.kind)}</small></div><b>${money(i.amount)}</b></li>`).join("")+'</ul><div class="row"><button class="main" id="save">Save entries</button><button id="drop">Discard</button></div>';
+  $("drop").onclick=()=>$("draft").innerHTML="";
+  $("save").onclick=()=>{$("save").disabled=true;run(async()=>{
+    await send("tx",{items});$("draft").innerHTML="";$("text").value="";
+    $("month").value=items[0].date.slice(0,7);await load()})};
+})};
+$("list").onclick=e=>{const {a,id}=e.target.dataset;if(!a)return;
+  if(a==="attach"){target=id;$("file").click();return}
+  if(a==="del"){
+    if(e.target.textContent==="✕"){e.target.textContent="Confirm delete";return}
+    run(async()=>{await api("tx/"+id,{method:"DELETE"});await load()});return}
+  run(async()=>{const blob=await(await api(`tx/${id}/receipt`)).blob();
+    const link=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:"receipt-"+id});link.click()});
+};
+$("file").onchange=()=>run(async()=>{const f=$("file").files[0];
+  await api(`tx/${target}/receipt`,{method:"PUT",body:f,headers:{"Content-Type":f.type}});$("file").value="";await load()});
+$("budget").onsubmit=e=>{e.preventDefault();run(async()=>{await send("budget",{category:$("cat").value,amount:+$("limit").value});$("limit").value="";await load()})};
+$("ask").onsubmit=e=>{e.preventDefault();run(async()=>{$("answer").textContent=(await send("ask?month="+$("month").value,{question:$("q").value})).answer})};
+$("copy").onclick=()=>run(()=>navigator.clipboard.writeText(key));
+$("out").onclick=()=>{if($("out").textContent==="Log out"){$("out").textContent="Key saved? Log out";return}localStorage.removeItem("key");location.reload()};
+$("month").onchange=()=>{$("answer").textContent="";run(load)};
+function showPlan(p){
+  $("salary").value=p?p.salary:"";$("emi").value=p?p.emi:"";
+  $("plan").textContent=p?`After EMI: ${money(p.free)}
+Living costs: ${money(p.split.living)}
+Emergency fund: ${money(p.split.emergency)}
+Invest: ${money(p.split.invest)}
+${p.heavy?"Your EMI is over 40% of salary, so avoid new loans.\n":""}
+If you invest that every month for 10 years, you put in ${money(p.invested)}. It would be about ${money(p.at8)} at 8% a year or ${money(p.at12)} at 12%. These rates are assumptions, not promises.
+
+${p.advice}`:"";
+}
+$("planf").onsubmit=e=>{e.preventDefault();run(async()=>showPlan(await send("plan?month="+$("month").value,{salary:+$("salary").value,emi:+$("emi").value})))};
+$("invf").onsubmit=e=>{e.preventDefault();run(async()=>{const r=await send("invest",{amount:+$("amt").value,risk:$("risk").value});
+  $("advice").textContent=r.split.map(s=>`${s.type}: ${money(s.amount)}`).join("\n")+"\n\n"+r.advice})};
+function screen(){$("login").hidden=!!key;document.querySelector("main").hidden=!key;if(key)run(load)}
+const enter=k=>{localStorage.setItem("key",k);location.reload()};
+$("signup").onsubmit=async e=>{e.preventDefault();try{enter((await send("signup",{name:$("uname").value})).key)}catch(x){$("loginmsg").textContent=x.message}};
+$("signin").onsubmit=e=>{e.preventDefault();enter($("ukey").value.trim())};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tab]").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
+  document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==b.dataset.tab)});
+const paint=t=>{document.documentElement.dataset.theme=t;$("theme").value=t};
+paint(localStorage.getItem("theme")||"ocean");
+$("theme").onchange=()=>{paint($("theme").value);localStorage.setItem("theme",$("theme").value)};
+screen();
+</script></body></html>
